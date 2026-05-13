@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Facturas Burgas">
+<title>The Burgas — Facturas</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F5F5F5; min-height: 100vh; padding: 16px; }
+  .header { background: #1B3A5C; color: white; border-radius: 14px; padding: 16px 20px; margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
+  .header-logo { font-size: 28px; }
+  .header h1 { font-size: 18px; font-weight: 600; }
+  .header p { font-size: 12px; opacity: 0.7; margin-top: 2px; }
+  .card { background: white; border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; border: 1px solid #EBEBEB; }
+  .step-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .num { width: 30px; height: 30px; border-radius: 50%; background: #F0F0F0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #888; flex-shrink: 0; }
+  .num.active { background: #EEEDFE; color: #534AB7; }
+  .num.done { background: #EAF3DE; color: #27914E; }
+  .step-title { font-size: 16px; font-weight: 600; color: #1A1A1A; }
+  .step-desc { font-size: 13px; color: #888; line-height: 1.5; margin-left: 40px; }
+  .upload-zone { border: 1.5px dashed #D0D0D0; border-radius: 12px; padding: 24px 16px; text-align: center; margin-top: 14px; cursor: pointer; background: #FAFAFA; }
+  .upload-zone:active { background: #F0F0F0; }
+  .upload-zone .icon { font-size: 36px; margin-bottom: 8px; }
+  .upload-zone p { font-size: 14px; color: #888; }
+  #fileInput { display: none; }
+  #preview { width: 100%; border-radius: 10px; margin-top: 12px; display: none; max-height: 200px; object-fit: cover; }
+  .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; -webkit-tap-highlight-color: transparent; }
+  .btn:disabled { opacity: 0.4; }
+  .btn-purple { background: #534AB7; color: white; }
+  .btn-purple:active:not(:disabled) { background: #3C3489; }
+  .btn-green { background: #27914E; color: white; }
+  .btn-green:active:not(:disabled) { background: #1B5C3A; }
+  .status { font-size: 13px; padding: 10px 14px; border-radius: 10px; margin-top: 10px; display: none; line-height: 1.5; }
+  .s-loading { background: #F5F5F5; color: #666; }
+  .s-ok { background: #EAF3DE; color: #1B5C3A; }
+  .s-err { background: #FCEBEB; color: #791F1F; }
+  .result-box { display: none; margin-top: 14px; }
+  .rrow { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #F0F0F0; font-size: 14px; }
+  .rrow:last-child { border-bottom: none; }
+  .rlabel { color: #888; }
+  .rval { font-weight: 600; color: #1A1A1A; text-align: right; max-width: 60%; }
+  .items-section { margin-top: 12px; }
+  .items-title { font-size: 12px; color: #888; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .item-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #F7F7F7; font-size: 13px; }
+  .item-row:last-child { border-bottom: none; }
+  .item-name { color: #1A1A1A; flex: 1; margin-right: 8px; }
+  .item-qty { background: #F0F0F0; color: #555; padding: 2px 8px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .item-price { color: #534AB7; font-weight: 600; white-space: nowrap; margin-left: 8px; }
+  .success-banner { background: #1B5C3A; color: white; border-radius: 14px; padding: 20px; text-align: center; display: none; margin-bottom: 12px; }
+  .success-banner .check { font-size: 40px; margin-bottom: 8px; }
+  .success-banner h2 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .success-banner p { font-size: 13px; opacity: 0.8; }
+  .btn-reset { background: white; color: #1B5C3A; border: 2px solid #1B5C3A; width: 100%; padding: 12px; border-radius: 12px; font-size: 15px; font-weight: 600; margin-top: 12px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">🍔</div>
+  <div>
+    <h1>The Burgas</h1>
+    <p>Escáner de facturas de proveedores</p>
+  </div>
+</div>
+
+<div id="successBanner" class="success-banner">
+  <div class="check">✅</div>
+  <h2>¡Factura cargada!</h2>
+  <p id="successMsg">Los datos se guardaron en Google Sheets</p>
+  <button class="btn-reset" onclick="resetApp()">Escanear otra factura</button>
+</div>
+
+<div id="appContent">
+
+  <div class="card">
+    <div class="step-header">
+      <div class="num active" id="n1">📷</div>
+      <span class="step-title">Fotografiá la factura</span>
+    </div>
+    <div class="step-desc">Sacá una foto clara o elegí una imagen de la factura del proveedor.</div>
+    <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+      <div class="icon">🧾</div>
+      <p>Tocá para abrir la cámara<br>o elegir una imagen</p>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" capture="environment">
+    <img id="preview" alt="Vista previa">
+  </div>
+
+  <div class="card">
+    <div class="step-header">
+      <div class="num" id="n2">2</div>
+      <span class="step-title">Extraer datos con IA</span>
+    </div>
+    <div class="step-desc">Claude lee la factura y detecta productos, cantidades y precios automáticamente.</div>
+    <div class="status s-loading" id="st1"></div>
+    <button class="btn btn-purple" id="btnExtract" disabled onclick="extraerDatos()">
+      ⚡ Extraer datos
+    </button>
+    <div class="result-box" id="resultBox">
+      <div class="rrow"><span class="rlabel">Proveedor</span><span class="rval" id="r-prov">—</span></div>
+      <div class="rrow"><span class="rlabel">Nº factura</span><span class="rval" id="r-nro">—</span></div>
+      <div class="rrow"><span class="rlabel">Fecha</span><span class="rval" id="r-fecha">—</span></div>
+      <div class="rrow"><span class="rlabel">Total</span><span class="rval" id="r-total">—</span></div>
+      <div class="items-section">
+        <div class="items-title">Productos detectados</div>
+        <div id="itemsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="step-header">
+      <div class="num" id="n3">3</div>
+      <span class="step-title">Cargar en Google Sheets</span>
+    </div>
+    <div class="step-desc">Los datos van a tus hojas <strong>Registro de Compras</strong> e <strong>Ingreso de Stock</strong>.</div>
+    <button class="btn btn-green" id="btnSend" disabled onclick="enviarSheets()">
+      📊 Enviar a Google Sheets
+    </button>
+    <div class="status" id="st2"></div>
+  </div>
+
+</div>
+
+<script>
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz73t3fFHBCRzoh06L2HWSEmIa7B2ynRIbYmZlaXGZ1sB7PqY4lu1lF5_DtQ8jwBFtbSQ/exec';
+
+let imageBase64 = null;
+let extractedData = null;
+
+document.getElementById('fileInput').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    imageBase64 = ev.target.result.split(',')[1];
+    const prev = document.getElementById('preview');
+    prev.src = ev.target.result;
+    prev.style.display = 'block';
+    document.getElementById('btnExtract').disabled = false;
+    setStep(2, 'active');
+  };
+  reader.readAsDataURL(file);
+});
+
+async function extraerDatos() {
+  const btn = document.getElementById('btnExtract');
+  const st = document.getElementById('st1');
+  btn.disabled = true;
+  btn.textContent = '⏳ Procesando...';
+  showStatus(st, 'loading', 'Claude está leyendo la factura...');
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: imageBase64 } },
+            { type: 'text', text: `Analizá esta factura de proveedor argentina y extraé los datos en formato JSON puro sin backticks ni texto extra. Formato exacto:
+{
+  "proveedor": "nombre del proveedor",
+  "cuit": "CUIT del proveedor",
+  "nro_factura": "número de factura",
+  "fecha": "fecha en DD/MM/YYYY",
+  "condicion_venta": "condición de venta",
+  "total": "total con símbolo $ y formato argentino",
+  "observaciones": "",
+  "items": [
+    {"producto": "descripción", "unidad": "unidad", "cantidad": número, "precio_unitario": "precio con $ y formato argentino"}
+  ]
+}
+Si no podés leer un campo usá null. Solo el JSON.` }
+          ]
+        }]
+      })
+    });
+
+    const data = await res.json();
+    const text = data.content?.find(b => b.type === 'text')?.text || '';
+    extractedData = JSON.parse(text.replace(/```json|```/g, '').trim());
+
+    document.getElementById('r-prov').textContent = extractedData.proveedor || '—';
+    document.getElementById('r-nro').textContent = extractedData.nro_factura || '—';
+    document.getElementById('r-fecha').textContent = extractedData.fecha || '—';
+    document.getElementById('r-total').textContent = extractedData.total || '—';
+
+    const list = document.getElementById('itemsList');
+    list.innerHTML = '';
+    (extractedData.items || []).forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'item-row';
+      div.innerHTML = `<span class="item-name">${item.producto||'—'}</span><span class="item-qty">x${item.cantidad??0}</span><span class="item-price">${item.precio_unitario||'—'}</span>`;
+      list.appendChild(div);
+    });
+
+    document.getElementById('resultBox').style.display = 'block';
+    showStatus(st, 'ok', '✓ Datos extraídos correctamente');
+    btn.textContent = '✓ Datos extraídos';
+    setStep(3, 'active');
+    document.getElementById('btnSend').disabled = false;
+
+  } catch(err) {
+    showStatus(st, 'err', 'No se pudo procesar la imagen. Intentá con mejor iluminación.');
+    btn.disabled = false;
+    btn.textContent = '⚡ Extraer datos';
+  }
+}
+
+async function enviarSheets() {
+  const btn = document.getElementById('btnSend');
+  const st = document.getElementById('st2');
+  btn.disabled = true;
+  btn.textContent = '⏳ Enviando...';
+  showStatus(st, 'loading', 'Conectando con Google Sheets...');
+
+  try {
+    await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(extractedData)
+    });
+
+    setStep(1, 'done'); setStep(2, 'done'); setStep(3, 'done');
+    document.getElementById('st2').style.display = 'none';
+
+    document.getElementById('successMsg').textContent =
+      `Factura de ${extractedData.proveedor || 'proveedor'} cargada correctamente`;
+    document.getElementById('successBanner').style.display = 'block';
+    document.getElementById('appContent').style.display = 'none';
+
+  } catch(err) {
+    showStatus(st, 'err', 'Error al conectar. Revisá tu conexión e intentá de nuevo.');
+    btn.disabled = false;
+    btn.textContent = '📊 Reintentar';
+  }
+}
+
+function resetApp() {
+  imageBase64 = null; extractedData = null;
+  document.getElementById('preview').style.display = 'none';
+  document.getElementById('preview').src = '';
+  document.getElementById('fileInput').value = '';
+  document.getElementById('btnExtract').disabled = true;
+  document.getElementById('btnExtract').textContent = '⚡ Extraer datos';
+  document.getElementById('btnSend').disabled = true;
+  document.getElementById('btnSend').textContent = '📊 Enviar a Google Sheets';
+  document.getElementById('resultBox').style.display = 'none';
+  document.getElementById('itemsList').innerHTML = '';
+  document.getElementById('st1').style.display = 'none';
+  document.getElementById('st2').style.display = 'none';
+  document.getElementById('successBanner').style.display = 'none';
+  document.getElementById('appContent').style.display = 'block';
+  setStep(1, 'active'); setStep(2, ''); setStep(3, '');
+  document.getElementById('n2').textContent = '2';
+  document.getElementById('n3').textContent = '3';
+}
+
+function setStep(n, state) {
+  const el = document.getElementById('n' + n);
+  el.className = 'num' + (state ? ' ' + state : '');
+  if (state === 'done') el.textContent = '✓';
+}
+
+function showStatus(el, type, msg) {
+  el.className = 'status s-' + type;
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+</script>
+</body>
+</html>
