@@ -1,280 +1,782 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Facturas Burgas">
-<title>The Burgas — Facturas</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F5F5F5; min-height: 100vh; padding: 16px; }
-  .header { background: #1B3A5C; color: white; border-radius: 14px; padding: 16px 20px; margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
-  .header-logo { font-size: 28px; }
-  .header h1 { font-size: 18px; font-weight: 600; }
-  .header p { font-size: 12px; opacity: 0.7; margin-top: 2px; }
-  .card { background: white; border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; border: 1px solid #EBEBEB; }
-  .step-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-  .num { width: 30px; height: 30px; border-radius: 50%; background: #F0F0F0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #888; flex-shrink: 0; }
-  .num.active { background: #EEEDFE; color: #534AB7; }
-  .num.done { background: #EAF3DE; color: #27914E; }
-  .step-title { font-size: 16px; font-weight: 600; color: #1A1A1A; }
-  .step-desc { font-size: 13px; color: #888; line-height: 1.5; margin-left: 40px; }
-  .upload-zone { border: 1.5px dashed #D0D0D0; border-radius: 12px; padding: 24px 16px; text-align: center; margin-top: 14px; cursor: pointer; background: #FAFAFA; }
-  .upload-zone:active { background: #F0F0F0; }
-  .upload-zone .icon { font-size: 36px; margin-bottom: 8px; }
-  .upload-zone p { font-size: 14px; color: #888; }
-  #fileInput { display: none; }
-  #preview { width: 100%; border-radius: 10px; margin-top: 12px; display: none; max-height: 200px; object-fit: cover; }
-  .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; -webkit-tap-highlight-color: transparent; }
-  .btn:disabled { opacity: 0.4; }
-  .btn-purple { background: #534AB7; color: white; }
-  .btn-purple:active:not(:disabled) { background: #3C3489; }
-  .btn-green { background: #27914E; color: white; }
-  .btn-green:active:not(:disabled) { background: #1B5C3A; }
-  .status { font-size: 13px; padding: 10px 14px; border-radius: 10px; margin-top: 10px; display: none; line-height: 1.5; }
-  .s-loading { background: #F5F5F5; color: #666; }
-  .s-ok { background: #EAF3DE; color: #1B5C3A; }
-  .s-err { background: #FCEBEB; color: #791F1F; }
-  .result-box { display: none; margin-top: 14px; }
-  .rrow { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #F0F0F0; font-size: 14px; }
-  .rrow:last-child { border-bottom: none; }
-  .rlabel { color: #888; }
-  .rval { font-weight: 600; color: #1A1A1A; text-align: right; max-width: 60%; }
-  .items-section { margin-top: 12px; }
-  .items-title { font-size: 12px; color: #888; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
-  .item-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #F7F7F7; font-size: 13px; }
-  .item-row:last-child { border-bottom: none; }
-  .item-name { color: #1A1A1A; flex: 1; margin-right: 8px; }
-  .item-qty { background: #F0F0F0; color: #555; padding: 2px 8px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-  .item-price { color: #534AB7; font-weight: 600; white-space: nowrap; margin-left: 8px; }
-  .success-banner { background: #1B5C3A; color: white; border-radius: 14px; padding: 20px; text-align: center; display: none; margin-bottom: 12px; }
-  .success-banner .check { font-size: 40px; margin-bottom: 8px; }
-  .success-banner h2 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
-  .success-banner p { font-size: 13px; opacity: 0.8; }
-  .btn-reset { background: white; color: #1B5C3A; border: 2px solid #1B5C3A; width: 100%; padding: 12px; border-radius: 12px; font-size: 15px; font-weight: 600; margin-top: 12px; cursor: pointer; }
-</style>
-</head>
-<body>
-
-<div class="header">
-  <div class="header-logo">🍔</div>
-  <div>
-    <h1>The Burgas</h1>
-    <p>Escáner de facturas de proveedores</p>
-  </div>
-</div>
-
-<div id="successBanner" class="success-banner">
-  <div class="check">✅</div>
-  <h2>¡Factura cargada!</h2>
-  <p id="successMsg">Los datos se guardaron en Google Sheets</p>
-  <button class="btn-reset" onclick="resetApp()">Escanear otra factura</button>
-</div>
-
-<div id="appContent">
-
-  <div class="card">
-    <div class="step-header">
-      <div class="num active" id="n1">📷</div>
-      <span class="step-title">Fotografiá la factura</span>
-    </div>
-    <div class="step-desc">Sacá una foto clara o elegí una imagen de la factura del proveedor.</div>
-    <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
-      <div class="icon">🧾</div>
-      <p>Tocá para abrir la cámara<br>o elegir una imagen</p>
-    </div>
-    <input type="file" id="fileInput" accept="image/*" capture="environment">
-    <img id="preview" alt="Vista previa">
-  </div>
-
-  <div class="card">
-    <div class="step-header">
-      <div class="num" id="n2">2</div>
-      <span class="step-title">Extraer datos con IA</span>
-    </div>
-    <div class="step-desc">Claude lee la factura y detecta productos, cantidades y precios automáticamente.</div>
-    <div class="status s-loading" id="st1"></div>
-    <button class="btn btn-purple" id="btnExtract" disabled onclick="extraerDatos()">
-      ⚡ Extraer datos
-    </button>
-    <div class="result-box" id="resultBox">
-      <div class="rrow"><span class="rlabel">Proveedor</span><span class="rval" id="r-prov">—</span></div>
-      <div class="rrow"><span class="rlabel">Nº factura</span><span class="rval" id="r-nro">—</span></div>
-      <div class="rrow"><span class="rlabel">Fecha</span><span class="rval" id="r-fecha">—</span></div>
-      <div class="rrow"><span class="rlabel">Total</span><span class="rval" id="r-total">—</span></div>
-      <div class="items-section">
-        <div class="items-title">Productos detectados</div>
-        <div id="itemsList"></div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Facturas Burgas" />
+    <title>The Burgas - Facturas</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #f5f5f5;
+        min-height: 100vh;
+        padding: 16px;
+        color: #1a1a1a;
+      }
+      .header {
+        background: #1b3a5c;
+        color: white;
+        border-radius: 14px;
+        padding: 16px 20px;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .header-logo {
+        font-size: 28px;
+      }
+      .header h1 {
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .header p {
+        font-size: 12px;
+        opacity: 0.75;
+        margin-top: 2px;
+      }
+      .card {
+        background: white;
+        border-radius: 14px;
+        padding: 16px 18px;
+        margin-bottom: 12px;
+        border: 1px solid #ebebeb;
+      }
+      .step-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+      .num {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #f0f0f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 600;
+        color: #888;
+        flex-shrink: 0;
+      }
+      .num.active {
+        background: #eeedfe;
+        color: #534ab7;
+      }
+      .num.done {
+        background: #eaf3de;
+        color: #27914e;
+      }
+      .step-title {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .step-desc {
+        font-size: 13px;
+        color: #777;
+        line-height: 1.5;
+        margin-left: 40px;
+      }
+      .upload-zone {
+        border: 1.5px dashed #d0d0d0;
+        border-radius: 12px;
+        padding: 24px 16px;
+        text-align: center;
+        margin-top: 14px;
+        cursor: pointer;
+        background: #fafafa;
+      }
+      .upload-zone:active {
+        background: #f0f0f0;
+      }
+      .upload-zone .icon {
+        font-size: 36px;
+        margin-bottom: 8px;
+      }
+      .upload-zone p {
+        font-size: 14px;
+        color: #777;
+      }
+      .upload-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .upload-btn {
+        border: 1.5px dashed #d0d0d0;
+        border-radius: 12px;
+        padding: 18px 14px;
+        text-align: center;
+        cursor: pointer;
+        background: #fafafa;
+        font-size: 14px;
+        color: #555;
+        font-weight: 600;
+      }
+      .upload-btn:active {
+        background: #f0f0f0;
+      }
+      .upload-btn span {
+        display: block;
+        font-size: 28px;
+        margin-bottom: 6px;
+      }
+      #cameraInput,
+      #galleryInput {
+        display: none;
+      }
+      #preview {
+        width: 100%;
+        border-radius: 10px;
+        margin-top: 12px;
+        display: none;
+        max-height: 240px;
+        object-fit: cover;
+      }
+      .btn {
+        width: 100%;
+        padding: 14px;
+        border: none;
+        border-radius: 12px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .btn-purple {
+        background: #534ab7;
+        color: white;
+      }
+      .btn-purple:active:not(:disabled) {
+        background: #3c3489;
+      }
+      .btn-green {
+        background: #27914e;
+        color: white;
+      }
+      .btn-green:active:not(:disabled) {
+        background: #1b5c3a;
+      }
+      .btn-light {
+        background: #f1f1f5;
+        color: #333;
+      }
+      .btn-danger {
+        background: #fcebeb;
+        color: #791f1f;
+        padding: 10px 12px;
+        font-size: 13px;
+        margin-top: 8px;
+      }
+      .status {
+        font-size: 13px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        margin-top: 10px;
+        display: none;
+        line-height: 1.5;
+      }
+      .s-loading {
+        background: #f5f5f5;
+        color: #666;
+      }
+      .s-ok {
+        background: #eaf3de;
+        color: #1b5c3a;
+      }
+      .s-err {
+        background: #fcebeb;
+        color: #791f1f;
+      }
+      .review-box {
+        display: none;
+        margin-top: 14px;
+      }
+      .field {
+        margin-top: 12px;
+      }
+      .field label {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        color: #666;
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+      }
+      .field input,
+      .field textarea,
+      .field select {
+        width: 100%;
+        border: 1px solid #d8d8d8;
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 15px;
+        font-family: inherit;
+        background: white;
+      }
+      .field textarea {
+        min-height: 74px;
+        resize: vertical;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+      .items-title {
+        font-size: 12px;
+        color: #777;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin: 18px 0 8px;
+      }
+      .item-editor {
+        background: #fafafa;
+        border: 1px solid #efefef;
+        border-radius: 12px;
+        padding: 12px;
+        margin-top: 10px;
+      }
+      .item-grid {
+        display: grid;
+        grid-template-columns: 1fr 90px;
+        gap: 8px;
+      }
+      .success-banner {
+        background: #1b5c3a;
+        color: white;
+        border-radius: 14px;
+        padding: 20px;
+        text-align: center;
+        display: none;
+        margin-bottom: 12px;
+      }
+      .success-banner .check {
+        font-size: 40px;
+        margin-bottom: 8px;
+      }
+      .success-banner h2 {
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+      .success-banner p {
+        font-size: 13px;
+        opacity: 0.85;
+      }
+      .btn-reset {
+        background: white;
+        color: #1b5c3a;
+        border: 2px solid #1b5c3a;
+        width: 100%;
+        padding: 12px;
+        border-radius: 12px;
+        font-size: 15px;
+        font-weight: 600;
+        margin-top: 12px;
+        cursor: pointer;
+      }
+      @media (min-width: 700px) {
+        body {
+          max-width: 720px;
+          margin: 0 auto;
+        }
+        .grid {
+          grid-template-columns: 1fr 1fr;
+          column-gap: 10px;
+        }
+        .upload-actions {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-logo">🍔</div>
+      <div>
+        <h1>The Burgas</h1>
+        <p>Escáner de facturas de proveedores</p>
       </div>
     </div>
-  </div>
 
-  <div class="card">
-    <div class="step-header">
-      <div class="num" id="n3">3</div>
-      <span class="step-title">Cargar en Google Sheets</span>
+    <div id="successBanner" class="success-banner">
+      <div class="check">✅</div>
+      <h2>Factura cargada</h2>
+      <p id="successMsg">Los datos se guardaron en Google Sheets</p>
+      <p id="stockMsg"></p>
+      <button class="btn-reset" onclick="resetApp()">
+        Escanear otra factura
+      </button>
     </div>
-    <div class="step-desc">Los datos van a tus hojas <strong>Registro de Compras</strong> e <strong>Ingreso de Stock</strong>.</div>
-    <button class="btn btn-green" id="btnSend" disabled onclick="enviarSheets()">
-      📊 Enviar a Google Sheets
-    </button>
-    <div class="status" id="st2"></div>
-  </div>
 
-</div>
+    <div id="appContent">
+      <div class="card">
+        <div class="step-header">
+          <div class="num active" id="n1">📷</div>
+          <span class="step-title">Fotografiá la factura</span>
+        </div>
+        <div class="step-desc">
+          Sacá una foto clara o elegí una imagen de la factura del proveedor.
+        </div>
+        <div class="upload-actions">
+          <button
+            class="upload-btn"
+            type="button"
+            onclick="document.getElementById('cameraInput').click()"
+          >
+            <span>📷</span>
+            Sacar foto
+          </button>
+          <button
+            class="upload-btn"
+            type="button"
+            onclick="document.getElementById('galleryInput').click()"
+          >
+            <span>🖼️</span>
+            Subir imagen
+          </button>
+        </div>
+        <input
+          type="file"
+          id="cameraInput"
+          accept="image/*"
+          capture="environment"
+        />
+        <input type="file" id="galleryInput" accept="image/*" />
+        <img id="preview" alt="Vista previa" />
+      </div>
 
-<script>
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz73t3fFHBCRzoh06L2HWSEmIa7B2ynRIbYmZlaXGZ1sB7PqY4lu1lF5_DtQ8jwBFtbSQ/exec';
+      <div class="card">
+        <div class="step-header">
+          <div class="num" id="n2">2</div>
+          <span class="step-title">Extraer datos con Gemini</span>
+        </div>
+        <div class="step-desc">
+          Gemini lee la factura y arma una carga editable antes de guardarla.
+        </div>
+        <div class="status s-loading" id="st1"></div>
+        <button
+          class="btn btn-purple"
+          id="btnExtract"
+          disabled
+          onclick="extraerDatos()"
+        >
+          ⚡ Extraer datos
+        </button>
 
-let imageBase64 = null;
-let extractedData = null;
+        <div class="review-box" id="reviewBox">
+          <div class="grid">
+            <div class="field">
+              <label for="f-proveedor">Proveedor</label
+              ><input id="f-proveedor" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="f-cuit">CUIT</label
+              ><input id="f-cuit" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="f-nro">Nº factura</label
+              ><input id="f-nro" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="f-fecha">Fecha factura</label
+              ><input
+                id="f-fecha"
+                autocomplete="off"
+                placeholder="DD/MM/YYYY"
+              />
+            </div>
+            <div class="field">
+              <label for="f-condicion">Condición venta</label
+              ><input id="f-condicion" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="f-total">Total</label
+              ><input id="f-total" autocomplete="off" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-observaciones">Observaciones</label
+            ><textarea id="f-observaciones"></textarea>
+          </div>
+          <div class="items-title">Productos detectados</div>
+          <div id="itemsList"></div>
+          <button class="btn btn-light" type="button" onclick="addItem()">
+            + Agregar producto
+          </button>
+        </div>
+      </div>
 
-document.getElementById('fileInput').addEventListener('change', function(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    imageBase64 = ev.target.result.split(',')[1];
-    const prev = document.getElementById('preview');
-    prev.src = ev.target.result;
-    prev.style.display = 'block';
-    document.getElementById('btnExtract').disabled = false;
-    setStep(2, 'active');
-  };
-  reader.readAsDataURL(file);
-});
+      <div class="card">
+        <div class="step-header">
+          <div class="num" id="n3">3</div>
+          <span class="step-title">Confirmar y guardar</span>
+        </div>
+        <div class="step-desc">
+          Revisá los campos y elegí a qué pestaña de stock cargar. Al guardar,
+          se actualizan Facturas, ItemsFactura, Proveedores y se archiva la
+          imagen en Drive.
+        </div>
+        <div class="field">
+          <label for="stockSheet">Pestaña de stock</label>
+          <select id="stockSheet" disabled>
+            <option value="">Cargando hojas de stock...</option>
+          </select>
+        </div>
+        <button
+          class="btn btn-green"
+          id="btnSend"
+          disabled
+          onclick="enviarSheets()"
+        >
+          📊 Guardar en base
+        </button>
+        <div class="status" id="st2"></div>
+      </div>
+    </div>
 
-async function extraerDatos() {
-  const btn = document.getElementById('btnExtract');
-  const st = document.getElementById('st1');
-  btn.disabled = true;
-  btn.textContent = '⏳ Procesando...';
-  showStatus(st, 'loading', 'Claude está leyendo la factura...');
+    <script>
+      const APPS_SCRIPT_URL =
+        "https://script.google.com/macros/s/AKfycbwBndI07pvmkrda5_b3Zh6pMlF6TRM7GIv3S0WUDDH_Tvhkr2-cA9n_zd1za1KK9ayq_g/exec";
 
-  try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        messages: [{
-          role: 'user',
-          content: [
-            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: imageBase64 } },
-            { type: 'text', text: `Analizá esta factura de proveedor argentina y extraé los datos en formato JSON puro sin backticks ni texto extra. Formato exacto:
-{
-  "proveedor": "nombre del proveedor",
-  "cuit": "CUIT del proveedor",
-  "nro_factura": "número de factura",
-  "fecha": "fecha en DD/MM/YYYY",
-  "condicion_venta": "condición de venta",
-  "total": "total con símbolo $ y formato argentino",
-  "observaciones": "",
-  "items": [
-    {"producto": "descripción", "unidad": "unidad", "cantidad": número, "precio_unitario": "precio con $ y formato argentino"}
-  ]
-}
-Si no podés leer un campo usá null. Solo el JSON.` }
-          ]
-        }]
-      })
-    });
+      let imageBase64 = null;
+      let imageMediaType = "image/jpeg";
+      let extractedData = null;
 
-    const data = await res.json();
-    const text = data.content?.find(b => b.type === 'text')?.text || '';
-    extractedData = JSON.parse(text.replace(/```json|```/g, '').trim());
+      loadConfig();
 
-    document.getElementById('r-prov').textContent = extractedData.proveedor || '—';
-    document.getElementById('r-nro').textContent = extractedData.nro_factura || '—';
-    document.getElementById('r-fecha').textContent = extractedData.fecha || '—';
-    document.getElementById('r-total').textContent = extractedData.total || '—';
+      document.getElementById("cameraInput").addEventListener("change", handleFileChange);
+      document.getElementById("galleryInput").addEventListener("change", handleFileChange);
 
-    const list = document.getElementById('itemsList');
-    list.innerHTML = '';
-    (extractedData.items || []).forEach(item => {
-      const div = document.createElement('div');
-      div.className = 'item-row';
-      div.innerHTML = `<span class="item-name">${item.producto||'—'}</span><span class="item-qty">x${item.cantidad??0}</span><span class="item-price">${item.precio_unitario||'—'}</span>`;
-      list.appendChild(div);
-    });
+      function handleFileChange(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        imageMediaType = file.type || "image/jpeg";
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          imageBase64 = ev.target.result.split(",")[1];
+          const prev = document.getElementById("preview");
+          prev.src = ev.target.result;
+          prev.style.display = "block";
+          document.getElementById("btnExtract").disabled = false;
+          document.getElementById("reviewBox").style.display = "none";
+          document.getElementById("btnSend").disabled = true;
+          setStep(2, "active");
+        };
+        reader.readAsDataURL(file);
+      }
 
-    document.getElementById('resultBox').style.display = 'block';
-    showStatus(st, 'ok', '✓ Datos extraídos correctamente');
-    btn.textContent = '✓ Datos extraídos';
-    setStep(3, 'active');
-    document.getElementById('btnSend').disabled = false;
+      async function extraerDatos() {
+        const btn = document.getElementById("btnExtract");
+        const st = document.getElementById("st1");
+        btn.disabled = true;
+        btn.textContent = "⏳ Procesando...";
+        showStatus(st, "loading", "Gemini está leyendo la factura...");
 
-  } catch(err) {
-    showStatus(st, 'err', 'No se pudo procesar la imagen. Intentá con mejor iluminación.');
-    btn.disabled = false;
-    btn.textContent = '⚡ Extraer datos';
-  }
-}
+        try {
+          const data = await postAction({
+            action: "extract",
+            imageBase64,
+            imageMediaType,
+          });
+          if (!data.ok)
+            throw new Error(data.error || "No se pudo extraer la factura");
+          extractedData = data.invoice || {};
+          renderInvoiceForm(extractedData);
+          document.getElementById("reviewBox").style.display = "block";
+          showStatus(st, "ok", "Datos extraídos. Revisalos antes de guardar.");
+          btn.textContent = "✓ Datos extraídos";
+          setStep(3, "active");
+          document.getElementById("btnSend").disabled = false;
+        } catch (err) {
+          console.error(err);
+          showStatus(
+            st,
+            "err",
+            err.message ||
+              "No se pudo procesar la imagen. Intentá con mejor iluminación.",
+          );
+          btn.disabled = false;
+          btn.textContent = "⚡ Extraer datos";
+        }
+      }
 
-async function enviarSheets() {
-  const btn = document.getElementById('btnSend');
-  const st = document.getElementById('st2');
-  btn.disabled = true;
-  btn.textContent = '⏳ Enviando...';
-  showStatus(st, 'loading', 'Conectando con Google Sheets...');
+      async function enviarSheets() {
+        const btn = document.getElementById("btnSend");
+        const st = document.getElementById("st2");
+        btn.disabled = true;
+        btn.textContent = "⏳ Guardando...";
+        showStatus(st, "loading", "Guardando factura, productos e imagen...");
 
-  try {
-    await fetch(APPS_SCRIPT_URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(extractedData)
-    });
+        try {
+          extractedData = collectInvoiceForm();
+          validateInvoice(extractedData, document.getElementById("stockSheet").value);
+          const data = await postAction({
+            action: "save",
+            invoice: extractedData,
+            imageBase64,
+            imageMediaType,
+            stockSheetName: document.getElementById("stockSheet").value,
+          });
+          if (!data.ok)
+            throw new Error(data.error || "No se pudo guardar la factura");
 
-    setStep(1, 'done'); setStep(2, 'done'); setStep(3, 'done');
-    document.getElementById('st2').style.display = 'none';
+          setStep(1, "done");
+          setStep(2, "done");
+          setStep(3, "done");
+          document.getElementById("st2").style.display = "none";
+          document.getElementById("successMsg").textContent =
+            `Factura de ${extractedData.proveedor || "proveedor"} cargada correctamente`;
+          document.getElementById("stockMsg").textContent = stockMessage(
+            data.saved?.stock,
+          );
+          document.getElementById("successBanner").style.display = "block";
+          document.getElementById("appContent").style.display = "none";
+        } catch (err) {
+          console.error(err);
+          showStatus(
+            st,
+            "err",
+            err.message ||
+              "Error al guardar. Revisá tu conexión e intentá de nuevo.",
+          );
+          btn.disabled = false;
+          btn.textContent = "📊 Reintentar";
+        }
+      }
 
-    document.getElementById('successMsg').textContent =
-      `Factura de ${extractedData.proveedor || 'proveedor'} cargada correctamente`;
-    document.getElementById('successBanner').style.display = 'block';
-    document.getElementById('appContent').style.display = 'none';
+      function stockMessage(stock) {
+        if (!stock?.enabled)
+          return "Stock no actualizado: no se eligió pestaña.";
+        const parts = [
+          `Stock ${stock.sheet}: ${stock.updated || 0} producto(s) actualizados.`,
+        ];
+        if (stock.not_found?.length) {
+          parts.push(`No encontrados: ${stock.not_found.join(", ")}.`);
+        }
+        if (stock.skipped?.length) {
+          parts.push(
+            `Sin cantidad válida: ${stock.skipped.map((item) => item.producto).join(", ")}.`,
+          );
+        }
+        return parts.join(" ");
+      }
 
-  } catch(err) {
-    showStatus(st, 'err', 'Error al conectar. Revisá tu conexión e intentá de nuevo.');
-    btn.disabled = false;
-    btn.textContent = '📊 Reintentar';
-  }
-}
+      async function loadConfig() {
+        const select = document.getElementById("stockSheet");
+        try {
+          const data = await postAction({ action: "config" });
+          const stockSheets = data.stockSheets || [];
+          select.innerHTML = "";
 
-function resetApp() {
-  imageBase64 = null; extractedData = null;
-  document.getElementById('preview').style.display = 'none';
-  document.getElementById('preview').src = '';
-  document.getElementById('fileInput').value = '';
-  document.getElementById('btnExtract').disabled = true;
-  document.getElementById('btnExtract').textContent = '⚡ Extraer datos';
-  document.getElementById('btnSend').disabled = true;
-  document.getElementById('btnSend').textContent = '📊 Enviar a Google Sheets';
-  document.getElementById('resultBox').style.display = 'none';
-  document.getElementById('itemsList').innerHTML = '';
-  document.getElementById('st1').style.display = 'none';
-  document.getElementById('st2').style.display = 'none';
-  document.getElementById('successBanner').style.display = 'none';
-  document.getElementById('appContent').style.display = 'block';
-  setStep(1, 'active'); setStep(2, ''); setStep(3, '');
-  document.getElementById('n2').textContent = '2';
-  document.getElementById('n3').textContent = '3';
-}
+          if (!data.ok)
+            throw new Error(data.error || "No se pudo cargar la configuración");
+          if (!stockSheets.length) {
+            select.appendChild(
+              new Option("No se encontraron pestañas STOCK", ""),
+            );
+            select.disabled = true;
+            return;
+          }
 
-function setStep(n, state) {
-  const el = document.getElementById('n' + n);
-  el.className = 'num' + (state ? ' ' + state : '');
-  if (state === 'done') el.textContent = '✓';
-}
+          stockSheets.forEach((name) =>
+            select.appendChild(new Option(name, name)),
+          );
+          select.disabled = false;
+        } catch (err) {
+          console.error(err);
+          select.innerHTML = "";
+          select.appendChild(new Option("Error cargando pestañas STOCK", ""));
+          select.disabled = true;
+        }
+      }
 
-function showStatus(el, type, msg) {
-  el.className = 'status s-' + type;
-  el.textContent = msg;
-  el.style.display = 'block';
-}
-</script>
-</body>
+      async function postAction(payload) {
+        if (window.google?.script?.run) return postAppsScriptAction(payload);
+
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        return res.json();
+      }
+
+      function postAppsScriptAction(payload) {
+        const functionByAction = {
+          config: "getConfig",
+          extract: "extractInvoiceWeb",
+          save: "saveInvoiceWeb",
+        };
+        const functionName = functionByAction[payload.action];
+        if (!functionName) {
+          return Promise.resolve({ ok: false, error: "Accion no soportada" });
+        }
+
+        return new Promise((resolve) => {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler((err) =>
+              resolve({ ok: false, error: err.message || String(err) }),
+            )
+            [functionName](payload);
+        });
+      }
+
+      function renderInvoiceForm(invoice) {
+        document.getElementById("f-proveedor").value = invoice.proveedor || "";
+        document.getElementById("f-cuit").value = invoice.cuit || "";
+        document.getElementById("f-nro").value = invoice.nro_factura || "";
+        document.getElementById("f-fecha").value = invoice.fecha || "";
+        document.getElementById("f-condicion").value =
+          invoice.condicion_venta || "";
+        document.getElementById("f-total").value = invoice.total || "";
+        document.getElementById("f-observaciones").value =
+          invoice.observaciones || "";
+
+        const list = document.getElementById("itemsList");
+        list.innerHTML = "";
+        const items =
+          invoice.items && invoice.items.length ? invoice.items : [{}];
+        items.forEach((item) => addItem(item));
+      }
+
+      function addItem(item = {}) {
+        const list = document.getElementById("itemsList");
+        const row = document.createElement("div");
+        row.className = "item-editor";
+        row.innerHTML = `
+    <div class="field"><label>Producto</label><input data-field="producto" autocomplete="off"></div>
+    <div class="item-grid">
+      <div class="field"><label>Unidad</label><input data-field="unidad" autocomplete="off"></div>
+      <div class="field"><label>Cantidad</label><input data-field="cantidad" inputmode="decimal" autocomplete="off" required></div>
+    </div>
+    <div class="item-grid">
+      <div class="field"><label>Precio unitario</label><input data-field="precio_unitario" autocomplete="off"></div>
+      <div class="field"><label>Subtotal</label><input data-field="subtotal" autocomplete="off"></div>
+    </div>
+    <button class="btn btn-danger" type="button">Eliminar producto</button>
+  `;
+        row.querySelector('[data-field="producto"]').value =
+          item.producto || "";
+        row.querySelector('[data-field="unidad"]').value = item.unidad || "";
+        row.querySelector('[data-field="cantidad"]').value =
+          item.cantidad ?? "";
+        row.querySelector('[data-field="precio_unitario"]').value =
+          item.precio_unitario || "";
+        row.querySelector('[data-field="subtotal"]').value =
+          item.subtotal || "";
+        row
+          .querySelector("button")
+          .addEventListener("click", () => row.remove());
+        list.appendChild(row);
+      }
+
+      function collectInvoiceForm() {
+        const items = [...document.querySelectorAll(".item-editor")]
+          .map((row) => ({
+            producto: row.querySelector('[data-field="producto"]').value.trim(),
+            unidad: row.querySelector('[data-field="unidad"]').value.trim(),
+            cantidad: row.querySelector('[data-field="cantidad"]').value.trim(),
+            precio_unitario: row
+              .querySelector('[data-field="precio_unitario"]')
+              .value.trim(),
+            subtotal: row.querySelector('[data-field="subtotal"]').value.trim(),
+          }))
+          .filter(
+            (item) =>
+              item.producto ||
+              item.cantidad ||
+              item.precio_unitario ||
+              item.subtotal,
+          );
+
+        return {
+          proveedor: document.getElementById("f-proveedor").value.trim(),
+          cuit: document.getElementById("f-cuit").value.trim(),
+          nro_factura: document.getElementById("f-nro").value.trim(),
+          fecha: document.getElementById("f-fecha").value.trim(),
+          condicion_venta: document.getElementById("f-condicion").value.trim(),
+          total: document.getElementById("f-total").value.trim(),
+          observaciones: document
+            .getElementById("f-observaciones")
+            .value.trim(),
+          items,
+        };
+      }
+
+      function validateInvoice(invoice, stockSheetName) {
+        if (!stockSheetName) {
+          throw new Error("Elegí una pestaña de stock antes de guardar.");
+        }
+
+        const itemsWithoutQuantity = invoice.items.filter(
+          (item) => item.producto && !item.cantidad,
+        );
+        if (itemsWithoutQuantity.length) {
+          throw new Error(
+            `Completá la cantidad de: ${itemsWithoutQuantity.map((item) => item.producto).join(", ")}`,
+          );
+        }
+      }
+
+      function resetApp() {
+        imageBase64 = null;
+        imageMediaType = "image/jpeg";
+        extractedData = null;
+        document.getElementById("preview").style.display = "none";
+        document.getElementById("preview").src = "";
+        document.getElementById("cameraInput").value = "";
+        document.getElementById("galleryInput").value = "";
+        document.getElementById("btnExtract").disabled = true;
+        document.getElementById("btnExtract").textContent = "⚡ Extraer datos";
+        document.getElementById("btnSend").disabled = true;
+        document.getElementById("btnSend").textContent = "📊 Guardar en base";
+        document.getElementById("reviewBox").style.display = "none";
+        document.getElementById("itemsList").innerHTML = "";
+        document.getElementById("st1").style.display = "none";
+        document.getElementById("st2").style.display = "none";
+        document.getElementById("successBanner").style.display = "none";
+        document.getElementById("appContent").style.display = "block";
+        setStep(1, "active");
+        setStep(2, "");
+        setStep(3, "");
+        document.getElementById("n2").textContent = "2";
+        document.getElementById("n3").textContent = "3";
+      }
+
+      function setStep(n, state) {
+        const el = document.getElementById("n" + n);
+        el.className = "num" + (state ? " " + state : "");
+        if (state === "done") el.textContent = "✓";
+      }
+
+      function showStatus(el, type, msg) {
+        el.className = "status s-" + type;
+        el.textContent = msg;
+        el.style.display = "block";
+      }
+    </script>
+  </body>
 </html>
